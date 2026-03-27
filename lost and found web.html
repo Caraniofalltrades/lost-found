@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UOE Lost & Found - Full System</title>
+    
+    <!-- Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS STYLING -->
+    <style>
+        :root {
+            --primary: #004d99;      /* University Blue */
+            --primary-dark: #003366;
+            --accent: #ffcc00;       /* Gold */
+            --danger: #dc3545;       /* Lost Red */
+            --success: #198754;      /* Found Green */
+            --warning: #ffc107;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --white: #ffffff;
+            --shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f2f5;
+            color: var(--dark);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        a { text-decoration: none; color: inherit; cursor: pointer; }
+        ul { list-style: none; }
+
+        /* NAVIGATION */
+        .navbar {
+            background-color: var(--primary);
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--white); display: flex; align-items: center; gap: 10px; }
+        .nav-links { display: flex; gap: 15px; }
+        .nav-item { color: rgba(255,255,255,0.8); font-weight: 500; cursor: pointer; padding: 8px 15px; border-radius: 5px; transition: 0.3s; }
+        .nav-item:hover, .nav-item.active { color: var(--white); background-color: rgba(255,255,255,0.1); }
+
+        /* LAYOUT */
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; flex: 1; }
+        .section { display: none; animation: fadeIn 0.4s ease; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* BUTTONS & FORMS */
+        .btn { padding: 10px 25px; border-radius: 50px; border: none; font-weight: 600; cursor: pointer; transition: 0.3s; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn:hover { transform: translateY(-2px); opacity: 0.9; }
+
+        .form-container { max-width: 600px; margin: 2rem auto; background: white; padding: 2rem; border-radius: 15px; box-shadow: var(--shadow); }
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; }
+        
+        /* CARDS (Items) */
+        .grid-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2rem; }
+        
+        .card { background: white; border-radius: 15px; overflow: hidden; box-shadow: var(--shadow); transition: 0.3s; position: relative; }
+        .card:hover { transform: translateY(-5px); }
+        .card-img { height: 200px; width: 100%; object-fit: cover; background-color: #eee; }
+        .badge { position: absolute; top: 15px; right: 15px; padding: 5px 12px; border-radius: 20px; color: white; font-weight: 600; font-size: 0.8rem; }
+        .badge-lost { background-color: var(--danger); }
+        .badge-found { background-color: var(--success); }
+        .badge-claim-pending { background-color: var(--warning); color: #333; }
+        
+        .card-body { padding: 1.5rem; }
+        .card-title { font-size: 1.2rem; font-weight: 600; margin-bottom: 5px; }
+        .card-meta { font-size: 0.9rem; color: #666; margin-bottom: 3px; }
+        .btn-claim { width: 100%; padding: 8px; margin-top: 10px; border-radius: 8px; background: var(--primary); color: white; border: none; cursor: pointer; }
+
+        /* ADMIN TABLES */
+        .table-container { background: white; padding: 1.5rem; border-radius: 15px; box-shadow: var(--shadow); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: var(--light); font-weight: 600; color: var(--primary); }
+        .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d4edda; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 2rem; border-radius: 15px; width: 90%; max-width: 500px; position: relative; animation: slideDown 0.3s ease; }
+        .close-modal { position: absolute; top: 15px; right: 15px; font-size: 1.5rem; cursor: pointer; }
+        @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        footer { background-color: var(--primary-dark); color: white; text-align: center; padding: 1.5rem; margin-top: auto; }
+    </style>
+</head>
+<body>
+
+    <!-- NAVIGATION -->
+    <nav class="navbar">
+        <div class="logo"><i class="fas fa-university"></i> UOE Lost & Found</div>
+        <ul class="nav-links">
+            <li class="nav-item active" onclick="navTo('home')">Home</li>
+            <li class="nav-item" onclick="navTo('items')">Browse Items</li>
+            <li class="nav-item" onclick="checkAdminLogin()">Admin Panel</li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <div id="alert-box"></div>
+
+        <!-- 1. HOME SECTION -->
+        <section id="home" class="section active">
+            <div style="text-align: center; padding: 3rem 1rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; border-radius: 20px; margin-bottom: 3rem;">
+                <h1>University of Embu</h1>
+                <p>Smart Lost & Found Management System</p>
+                <button class="btn btn-primary" style="background: var(--accent); color: var(--primary-dark);" onclick="navTo('items')">Search for Items</button>
+            </div>
+            <div class="grid-header"><h2>Recently Added</h2></div>
+            <div class="item-grid" id="home-grid"></div>
+        </section>
+
+        <!-- 2. ITEMS SECTION (User View) -->
+        <section id="items" class="section">
+            <div class="grid-header">
+                <h2>All Items</h2>
+                <div>
+                    <input type="text" id="search-input" class="form-control" style="display:inline-block; width: 200px;" placeholder="Search..." onkeyup="renderItems()">
+                </div>
+            </div>
+            <div class="item-grid" id="items-grid"></div>
+        </section>
+
+        <!-- 3. ADMIN LOGIN -->
+        <section id="admin-login" class="section">
+            <div class="form-container">
+                <h2 style="text-align: center; margin-bottom: 1rem;">Admin Login</h2>
+                <form onsubmit="adminLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label">Username</label>
+                        <input type="text" id="admin-user" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="admin-pass" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                    <p style="text-align: center; margin-top: 10px; font-size: 0.8rem; color: #666;">(Default: admin / admin123)</p>
+                </form>
+            </div>
+        </section>
+
+        <!-- 4. ADMIN DASHBOARD -->
+        <section id="admin-dashboard" class="section">
+            <div class="grid-header">
+                <h2>Admin Dashboard</h2>
+                <button class="btn btn-danger" onclick="adminLogout()">Logout</button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                <!-- INSERT ITEM FORM -->
+                <div class="form-container" style="margin: 0; width: 100%;">
+                    <h3><i class="fas fa-plus-circle"></i> Insert New Item</h3>
+                    <form onsubmit="adminAddItem(event)" style="margin-top: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Item Title</label>
+                            <input type="text" name="title" class="form-control" required>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div class="form-group">
+                                <label class="form-label">Type</label>
+                                <select name="type" class="form-control">
+                                    <option value="Lost">Lost</option>
+                                    <option value="Found">Found</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Category</label>
+                                <select name="category" class="form-control">
+                                    <option>Electronics</option>
+                                    <option>Documents</option>
+                                    <option>Clothing</option>
+                                    <option>Keys</option>
+                                    <option>Others</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Location</label>
+                            <input type="text" name="location" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success" style="width: 100%;">Add to Database</button>
+                    </form>
+                </div>
+
+                <!-- STATS & CLAIMS -->
+                <div>
+                    <div class="table-container">
+                        <h3><i class="fas fa-clipboard-check"></i> Pending Verifications</h3>
+                        <table id="claims-table">
+                            <thead><tr><th>Item</th><th>Claimant</th><th>Action</th></tr></thead>
+                            <tbody id="claims-body"></tbody>
+                        </table>
+                        <p id="no-claims-msg" style="text-align: center; color: #888; margin-top: 10px;">No pending claims.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CLAIM MODAL (User Verification Input) -->
+    <div id="claim-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <h3 style="margin-bottom: 1rem; color: var(--primary);">Claim Verification</h3>
+            <p style="margin-bottom: 1rem; font-size: 0.9rem; color: #666;">Please enter your details to request this item. The admin will verify your claim.</p>
+            <form onsubmit="submitClaim(event)">
+                <input type="hidden" id="claim-item-id">
+                <div class="form-group">
+                    <label class="form-label">Your Name</label>
+                    <input type="text" id="claim-name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reg No / Staff ID</label>
+                    <input type="text" id="claim-id-no" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Contact/Email</label>
+                    <input type="text" id="claim-contact" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Claim Request</button>
+            </form>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 University of Embu. System with Local Database Storage.</p></footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. DATABASE SIMULATION (LocalStorage) ---
+        const DB = {
+            items: JSON.parse(localStorage.getItem('ue_items')) || [],
+            claims: JSON.parse(localStorage.getItem('ue_claims')) || [],
+            
+            save: function() {
+                localStorage.setItem('ue_items', JSON.stringify(this.items));
+                localStorage.setItem('ue_claims', JSON.stringify(this.claims));
+            }
+        };
+
+        // Seed initial data if empty
+        if(DB.items.length === 0) {
+            DB.items = [
+                { id: 1698123456789, title: "Student ID Card", type: "Lost", category: "Documents", location: "Library", date: "2023-10-25", description: "Blue ID card, Reg: CSC-012", image: "https://picsum.photos/seed/id/300/200", status: "Available" },
+                { id: 1698123456790, title: "Math Textbook", type: "Found", category: "Books", location: "Lecture Hall 1", date: "2023-10-26", description: "Engineering Mathematics 1", image: "https://picsum.photos/seed/book/300/200", status: "Available" }
+            ];
+            DB.save();
+        }
+
+        // --- 2. NAVIGATION ---
+        function navTo(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            // Highlight nav logic (simple)
+            if(sectionId === 'home') document.querySelectorAll('.nav-item')[0].classList.add('active');
+            if(sectionId === 'items') {
+                document.querySelectorAll('.nav-item')[1].classList.add('active');
+                renderItems();
+            }
+        }
+
+        function showMsg(msg, type='info') {
+            const div = document.createElement('div');
+            div.style.padding = '10px 20px';
+            div.style.marginBottom = '20px';
+            div.style.borderRadius = '5px';
+            div.style.color = 'white';
+            div.style.background = type === 'success' ? 'var(--success)' : (type === 'error' ? 'var(--danger)' : 'var(--primary)');
+            div.innerText = msg;
+            document.getElementById('alert-box').appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        // --- 3. RENDER ITEMS ---
+        function renderItems() {
+            const gridHome = document.getElementById('home-grid');
+            const gridAll = document.getElementById('items-grid');
+            const search = document.getElementById('search-input').value.toLowerCase();
+            
+            // Filter logic
+            const filtered = DB.items.filter(i => 
+                i.title.toLowerCase().includes(search) || 
+                i.location.toLowerCase().includes(search)
+            );
+
+            const generateHTML = (item) => {
+                let badgeClass = item.type === 'Lost' ? 'badge-lost' : 'badge-found';
+                let btnHTML = '';
+                
+                if(item.status === 'Claimed') {
+                    btnHTML = `<button class="btn-claim" style="background: #ccc; cursor: not-allowed;">Claimed</button>`;
+                } else if (item.type === 'Found') {
+                    btnHTML = `<button class="btn-claim" onclick="openClaimModal(${item.id})">Claim This Item</button>`;
+                } else {
+                    btnHTML = `<button class="btn-claim" style="background: var(--danger);">Reported Lost</button>`;
+                }
+
+                return `
+                    <div class="card">
+                        <img src="${item.image}" class="card-img">
+                        <span class="badge ${badgeClass}">${item.type}</span>
+                        <div class="card-body">
+                            <h3 class="card-title">${item.title}</h3>
+                            <div class="card-meta"><i class="fas fa-map-marker-alt"></i> ${item.location}</div>
+                            <div class="card-meta"><i class="fas fa-calendar"></i> ${item.date}</div>
+                            <p style="font-size: 0.9rem; color: #555; margin: 10px 0;">${item.description}</p>
+                            ${btnHTML}
+                        </div>
+                    </div>
+                `;
+            };
+
+            // Render Home (Last 3)
+            if(gridHome) gridHome.innerHTML = filtered.slice(0, 3).map(generateHTML).join('');
+            // Render All
+            if(gridAll) gridAll.innerHTML = filtered.map(generateHTML).join('');
+        }
+
+        // --- 4. ADMIN LOGIC ---
+        let isAdmin = false;
+
+        function checkAdminLogin() {
+            if(isAdmin) navTo('admin-dashboard');
+            else navTo('admin-login');
+        }
+
+        function adminLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('admin-user').value;
+            const p = document.getElementById('admin-pass').value;
+            if(u === 'admin' && p === 'admin123') {
+                isAdmin = true;
+                showMsg('Admin Logged In', 'success');
+                navTo('admin-dashboard');
+                renderAdminClaims();
+            } else {
+                showMsg('Invalid Credentials', 'error');
+            }
+        }
+
+        function adminLogout() {
+            isAdmin = false;
+            navTo('home');
+            showMsg('Logged Out');
+        }
+
+        // Admin Insert Item
+        function adminAddItem(e) {
+            e.preventDefault();
+            const form = e.target;
+            const newItem = {
+                id: Date.now(),
+                title: form.title.value,
+                type: form.type.value,
+                category: form.category.value,
+                location: form.location.value,
+                date: form.date.value,
+                description: form.description.value,
+                image: `https://picsum.photos/seed/${Date.now()}/300/200`, // Random image
+                status: 'Available'
+            };
+            
+            DB.items.unshift(newItem); // Add to beginning
+            DB.save();
+            showMsg('Item Added to Database', 'success');
+            form.reset();
+            renderItems(); // Update user views
+        }
+
+        // Admin Render Claims (Verification)
+        function renderAdminClaims() {
+            const tbody = document.getElementById('claims-body');
+            const noMsg = document.getElementById('no-claims-msg');
+            tbody.innerHTML = '';
+            
+            const pending = DB.claims.filter(c => c.status === 'Pending');
+
+            if(pending.length === 0) {
+                noMsg.style.display = 'block';
+            } else {
+                noMsg.style.display = 'none';
+                pending.forEach(claim => {
+                    const item = DB.items.find(i => i.id === claim.itemId);
+                    if(!item) return;
+                    
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${item.title}</strong><br><small>${claim.claimantName} (${claim.claimantId})</small></td>
+                        <td>${claim.contact}</td>
+                        <td>
+                            <button class="btn btn-success" style="padding: 5px 10px; font-size: 0.8rem;" onclick="processClaim(${claim.id}, 'Approved')">Approve</button>
+                            <button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.8rem;" onclick="processClaim(${claim.id}, 'Rejected')">Reject</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        function processClaim(claimId, status) {
+            const claimIndex = DB.claims.findIndex(c => c.id === claimId);
+            if(claimIndex > -1) {
+                DB.claims[claimIndex].status = status;
+                
+                // If approved, mark item as claimed
+                if(status === 'Approved') {
+                    const item = DB.items.find(i => i.id === DB.claims[claimIndex].itemId);
+                    if(item) item.status = 'Claimed';
+                }
+                
+                DB.save();
+                renderAdminClaims();
+                renderItems(); // Update user view to show "Claimed"
+                showMsg(`Claim ${status}`, status === 'Approved' ? 'success' : 'error');
+            }
+        }
+
+        // --- 5. USER CLAIM LOGIC ---
+        const modal = document.getElementById('claim-modal');
+        function openClaimModal(itemId) {
+            document.getElementById('claim-item-id').value = itemId;
+            modal.classList.add('active');
+        }
+        function closeModal() { modal.classList.remove('active'); }
+
+        function submitClaim(e) {
+            e.preventDefault();
+            const itemId = parseInt(document.getElementById('claim-item-id').value);
+            const name = document.getElementById('claim-name').value;
+            const idNo = document.getElementById('claim-id-no').value;
+            const contact = document.getElementById('claim-contact').value;
+
+            // Create claim record
+            const newClaim = {
+                id: Date.now(),
+                itemId: itemId,
+                claimantName: name,
+                claimantId: idNo,
+                contact: contact,
+                status: 'Pending',
+                date: new Date().toLocaleDateString()
+            };
+
+            DB.claims.push(newClaim);
+            DB.save();
+            closeModal();
+            showMsg('Claim Request Sent! Admin will verify.', 'success');
+            e.target.reset();
+        }
+
+        // Init
+        window.onload = renderItems;
+
+    </script>
+</body>
+</html>
